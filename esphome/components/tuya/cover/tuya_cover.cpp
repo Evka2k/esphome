@@ -3,10 +3,6 @@
 
 namespace esphome::tuya {
 
-const uint8_t COMMAND_OPEN = 0x00;
-const uint8_t COMMAND_CLOSE = 0x02;
-const uint8_t COMMAND_STOP = 0x01;
-
 using namespace esphome::cover;
 
 ESPHOME_LOG_TAG(TAG, "tuya.cover");
@@ -61,7 +57,7 @@ void TuyaCover::setup() {
 void TuyaCover::control(const cover::CoverCall &call) {
   if (call.get_stop()) {
     if (this->control_id_.has_value()) {
-      this->parent_->force_set_enum_datapoint_value(*this->control_id_, COMMAND_STOP);
+      this->parent_->force_set_enum_datapoint_value(*this->control_id_, this->command_stop_);
     } else if (this->position_id_.has_value()) {
       auto pos = this->position;
       pos = this->invert_position_report_ ? pos : 1.0f - pos;
@@ -76,9 +72,9 @@ void TuyaCover::control(const cover::CoverCall &call) {
     auto pos = *pos_opt;
     if (this->control_id_.has_value() && (pos == COVER_OPEN || pos == COVER_CLOSED)) {
       if (pos == COVER_OPEN) {
-        this->parent_->force_set_enum_datapoint_value(*this->control_id_, COMMAND_OPEN);
+        this->parent_->force_set_enum_datapoint_value(*this->control_id_, this->command_open_);
       } else {
-        this->parent_->force_set_enum_datapoint_value(*this->control_id_, COMMAND_CLOSE);
+        this->parent_->force_set_enum_datapoint_value(*this->control_id_, this->command_close_);
       }
     } else if (this->position_id_.has_value()) {
       pos = this->invert_position_report_ ? pos : 1.0f - pos;
@@ -130,6 +126,9 @@ void TuyaCover::dump_config() {
   if (this->position_report_id_.has_value()) {
     ESP_LOGCONFIG(TAG, "   Position Report has datapoint ID %u", *this->position_report_id_);
   }
+  ESP_LOGCONFIG(TAG, "   Open command value 0x%02u", this->command_open_);
+  ESP_LOGCONFIG(TAG, "   Close command value 0x%02u", this->command_close_);
+  ESP_LOGCONFIG(TAG, "   Stop command value 0x%02u", this->command_stop_);
 }
 
 cover::CoverTraits TuyaCover::get_traits() {
